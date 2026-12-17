@@ -1,0 +1,404 @@
+# PCA8525 register map — source for the generated C code (committed to git).
+#
+# Extracted from the NXP PCA8525 data sheet Rev. 1.3 (24 July 2026), see docs/datasheets.md.
+# Because this file exists, source/generate.py uses it instead of input/PCA8525.pdf.
+# Fix mistakes here, not in the generated files.
+#
+# Review status: EXTRACTED, NOT YET REVIEWED against the data sheet.
+#   When reviewed, change the line above to: REVIEWED <date> <name>
+#
+# Points to check (from the extraction):
+#   - 0x09 Hours: alternate layout HOURS_24H bits 5:0 (range 0 to 23 in 24-hour mode)
+#   - 0x10 Hour_alarm: alternate layout HOUR_ALARM_24H bits 5:0 (range 0 to 23 in 24-hour mode)
+#   - 0x19 Hour_timestp1: row was split by a page break, rebuilt from page text - please check
+#   - 0x19 Hour_timestp1: alternate layout HOUR_TIMESTP_24H bits 5:0 (range 0 to 23 in 24-hour mode)
+#   - 0x20 Hour_timestp2: alternate layout HOUR_TIMESTP_24H bits 5:0 (range 0 to 23 in 24-hour mode)
+#   - 0x24 R_code1: access 'ro' from text: "7.13 Random code registers The R-code registers (24h and 25h) are two-byte random numbers "
+#   - 0x25 R_code2: access 'ro' from text: "7.13 Random code registers The R-code registers (24h and 25h) are two-byte random numbers "
+#   - 0x2D Watchdg_tim_val: access 'wo' from text: "The register Watchdg_tim_val is write only and not readable after set."
+#   - write-0-to-clear flags: AF, BF, MSF, TSF, WDTF
+
+device:
+  name: PCA8525
+  prefix: PCA8525
+  i2c_address: 0x51        # 7-bit
+  reg_width: 8
+  addr_width: 8
+  byte_order: big
+  auto_increment: true
+  description: "Extended Temperature RTC IC with I2C Interface and Temperature Compensation"
+  source: "PCA8525 data sheet Rev. 1.3, 24 July 2026"
+
+registers:
+  - name: Control_1
+    address: 0x00
+    reset: 0x08
+    fields:
+      - {name: "-", bits: 7}
+      - {name: TC_DIS, bits: 6}
+      - {name: STOP, bits: 5}
+      - {name: "100TH_S_DIS", bits: 4}
+      - {name: "-", bits: 3}
+      - {name: "12_24", bits: 2}
+      - {name: MI, bits: 1}
+      - {name: SI, bits: 0}
+
+  - name: Control_2
+    address: 0x01
+    reset: 0x0D
+    fields:
+      - {name: MSF, bits: 7, access: w0c}
+      - {name: TI_TP, bits: 6}
+      - {name: WDTF, bits: 5, access: w0c}
+      - {name: AF, bits: 4, access: w0c}
+      - {name: OSFE, bits: "3:2", description: "[1:0]"}
+      - {name: AIE, bits: 1}
+      - {name: SMBUS_TIMEOUT, bits: 0}
+
+  - name: Control_3
+    address: 0x02
+    reset: 0x60
+    fields:
+      - {name: "-", bits: 7}
+      - {name: PWRMNG, bits: "6:5", description: "[1:0]"}
+      - {name: "-", bits: 4}
+      - {name: BF, bits: 3, access: w0c}
+      - {name: OSIE, bits: 2}
+      - {name: BIE, bits: 1}
+      - {name: "-", bits: 0}
+
+  - name: Control_4
+    address: 0x03
+    reset: 0x00
+    fields:
+      - {name: TSF, bits: 7, access: w0c}
+      - {name: "-", bits: "6:0"}
+
+  - name: Control_5
+    address: 0x04
+    reset: 0x00
+    fields:
+      - {name: TSIE, bits: 7}
+      - {name: "-", bits: "6:3"}
+      - {name: TEMP_RD_EN, bits: 2}
+      - {name: "-", bits: 1}
+      - {name: XTL_TYP, bits: 0}
+
+  - name: SR_Reset
+    address: 0x05
+    reset: 0x24
+    fields:
+      - {name: CPR, bits: 7}
+      - {name: "-", bits: "6:4"}
+      - {name: SR, bits: 3}
+      - {name: "-", bits: "2:1"}
+      - {name: CTS, bits: 0}
+
+  - name: "100th_Seconds"
+    address: 0x06
+    reset: 0x00
+    fields:
+      - {name: "100TH_SECONDS", bits: "7:0", description: "range 0 to 99"}
+
+  - name: Seconds
+    address: 0x07
+    reset: 0x80
+    fields:
+      - {name: OSF, bits: 7}
+      - {name: SECONDS, bits: "6:0", description: "range 0 to 59"}
+
+  - name: Minutes
+    address: 0x08
+    reset: 0x80
+    fields:
+      - {name: VLF, bits: 7}
+      - {name: MINUTES, bits: "6:0", description: "range 0 to 59"}
+
+  - name: Hours
+    address: 0x09
+    reset: 0x00
+    fields:
+      - {name: "-", bits: "7:6"}
+      - {name: AMPM, bits: 5}
+      - {name: HOURS_24H, bits: "5:0", overlay: true, description: "range 0 to 23 in 24-hour mode"}
+      - {name: HOURS, bits: "4:0", description: "range 1 to 12 in 12-hour mode"}
+
+  - name: Days
+    address: 0x0A
+    reset: 0x01
+    fields:
+      - {name: "-", bits: "7:6"}
+      - {name: DAYS, bits: "5:0", description: "range 1 to 31"}
+
+  - name: Weekdays
+    address: 0x0B
+    reset: 0x01
+    fields:
+      - {name: "-", bits: "7:3"}
+      - {name: WEEKDAYS, bits: "2:0", description: "range 0 to 6"}
+
+  - name: Months
+    address: 0x0C
+    reset: 0x01
+    fields:
+      - {name: "-", bits: "7:5"}
+      - {name: MONTHS, bits: "4:0", description: "range 1 to 12"}
+
+  - name: Years
+    address: 0x0D
+    reset: 0x01
+    fields:
+      - {name: YEARS, bits: "7:0", description: "range 0 to 99"}
+
+  - name: Second_alarm
+    address: 0x0E
+    reset: 0x80
+    fields:
+      - {name: AE_S, bits: 7}
+      - {name: SECOND_ALARM, bits: "6:0", description: "range 0 to 59"}
+
+  - name: Minute_alarm
+    address: 0x0F
+    reset: 0x80
+    fields:
+      - {name: AE_M, bits: 7}
+      - {name: MINUTE_ALARM, bits: "6:0", description: "range 0 to 59"}
+
+  - name: Hour_alarm
+    address: 0x10
+    reset: 0x80
+    fields:
+      - {name: AE_H, bits: 7}
+      - {name: "-", bits: 6}
+      - {name: AMPM, bits: 5}
+      - {name: HOUR_ALARM_24H, bits: "5:0", overlay: true, description: "range 0 to 23 in 24-hour mode"}
+      - {name: HOUR_ALARM, bits: "4:0", description: "range 1 to 12 in 12-hour mode"}
+
+  - name: Day_alarm
+    address: 0x11
+    reset: 0x80
+    fields:
+      - {name: AE_D, bits: 7}
+      - {name: "-", bits: 6}
+      - {name: DAY_ALARM, bits: "5:0", description: "range 1 to 31"}
+
+  - name: Weekday_alarm
+    address: 0x12
+    reset: 0x80
+    fields:
+      - {name: AE_W, bits: 7}
+      - {name: "-", bits: "6:3"}
+      - {name: WEEKDAY_ALARM, bits: "2:0", description: "range 0 to 6"}
+
+  - name: Month_alarm
+    address: 0x13
+    reset: 0xC0
+    fields:
+      - {name: AE_Y, bits: 7}
+      - {name: AE_MO, bits: 6}
+      - {name: "-", bits: 5}
+      - {name: MONTHS, bits: "4:0", description: "range 1 to 12"}
+
+  - name: Year_alarm
+    address: 0x14
+    reset: 0x00
+    fields:
+      - {name: YEARS, bits: "7:0", description: "range 0 to 99"}
+
+  - name: CLKOUT_ctl
+    address: 0x15
+    description: "reset value in data sheet: 000X 1000"
+    fields:
+      - {name: TCR, bits: "7:5", description: "[2:0]"}
+      - {name: OTPR, bits: 4}
+      - {name: CLKOE, bits: 3}
+      - {name: COF, bits: "2:0"}
+
+  - name: Timestp_ctl1
+    address: 0x16
+    reset: 0x00
+    fields:
+      - {name: TSM, bits: 7}
+      - {name: TSOFF, bits: 6}
+      - {name: "-", bits: 5}
+      - {name: SUBSEC_TIMESTP, bits: "4:0"}
+
+  - name: Sec_timestp1
+    address: 0x17
+    reset: 0x00
+    fields:
+      - {name: "-", bits: 7}
+      - {name: SECOND_TIMESTP, bits: "6:0", description: "range 0 to 59"}
+
+  - name: Min_timestp1
+    address: 0x18
+    reset: 0x00
+    fields:
+      - {name: "-", bits: 7}
+      - {name: MINUTE_TIMESTP, bits: "6:0", description: "range 0 to 59"}
+
+  - name: Hour_timestp1
+    address: 0x19
+    reset: 0x00
+    fields:
+      - {name: "-", bits: "7:6"}
+      - {name: AMPM, bits: 5}
+      - {name: HOUR_TIMESTP_24H, bits: "5:0", overlay: true, description: "range 0 to 23 in 24-hour mode"}
+      - {name: HOUR_TIMESTP, bits: "4:0", description: "range 1 to 12 in 12-hour mode"}
+
+  - name: Day_timestp1
+    address: 0x1A
+    reset: 0x00
+    fields:
+      - {name: "-", bits: "7:6"}
+      - {name: DAY_TIMESTP, bits: "5:0", description: "range 1 to 31"}
+
+  - name: Mon_timestp1
+    address: 0x1B
+    reset: 0x00
+    fields:
+      - {name: "-", bits: "7:5"}
+      - {name: MONTH_TIMESTP, bits: "4:0", description: "range 1 to 12"}
+
+  - name: Year_timestp1
+    address: 0x1C
+    reset: 0x00
+    fields:
+      - {name: YEAR_TIMESTP, bits: "7:0", description: "range 0 to 99"}
+
+  - name: Subsec_timestp2
+    address: 0x1D
+    reset: 0x00
+    fields:
+      - {name: "-", bits: "7:5"}
+      - {name: SUBSEC_TIMESTP, bits: "4:0"}
+
+  - name: Sec_timestp2
+    address: 0x1E
+    reset: 0x00
+    fields:
+      - {name: "-", bits: 7}
+      - {name: SECOND_TIMESTP, bits: "6:0", description: "range 0 to 59"}
+
+  - name: Min_timestp2
+    address: 0x1F
+    reset: 0x00
+    fields:
+      - {name: "-", bits: 7}
+      - {name: MINUTE_TIMESTP, bits: "6:0", description: "range 0 to 59"}
+
+  - name: Hour_timestp2
+    address: 0x20
+    reset: 0x00
+    fields:
+      - {name: "-", bits: "7:6"}
+      - {name: AMPM, bits: 5}
+      - {name: HOUR_TIMESTP_24H, bits: "5:0", overlay: true, description: "range 0 to 23 in 24-hour mode"}
+      - {name: HOUR_TIMESTP, bits: "4:0", description: "range 1 to 12 in 12-hour mode"}
+
+  - name: Day_timestp2
+    address: 0x21
+    reset: 0x00
+    fields:
+      - {name: "-", bits: "7:6"}
+      - {name: DAY_TIMESTP, bits: "5:0", description: "range 1 to 31"}
+
+  - name: Mon_timestp2
+    address: 0x22
+    reset: 0x00
+    fields:
+      - {name: "-", bits: "7:5"}
+      - {name: MONTH_TIMESTP, bits: "4:0", description: "range 1 to 12"}
+
+  - name: Year_timestp2
+    address: 0x23
+    reset: 0x00
+    fields:
+      - {name: YEAR_TIMESTP, bits: "7:0", description: "range 0 to 99"}
+
+  - name: R_code1
+    address: 0x24
+    access: ro
+    description: "reset value in data sheet: Random"
+    fields:
+      - {name: CODE, bits: "7:0", description: "[15:8]"}
+
+  - name: R_code2
+    address: 0x25
+    access: ro
+    description: "reset value in data sheet: Random"
+    fields:
+      - {name: CODE, bits: "7:0"}
+
+  - name: AgingOffset_High
+    address: 0x26
+    reset: 0x00
+    fields:
+      - {name: AO, bits: "7:0", description: "[15:8]"}
+
+  - name: AgingOffset_Low
+    address: 0x27
+    reset: 0x00
+    fields:
+      - {name: AO, bits: "7:0"}
+
+  - name: INTA_MASK1
+    address: 0x28
+    reset: 0x3F
+    fields:
+      - {name: "-", bits: "7:6"}
+      - {name: MIA, bits: 5}
+      - {name: SIA, bits: 4}
+      - {name: OSIEA, bits: 3}
+      - {name: AIEA, bits: 2}
+      - {name: BIEA, bits: 1}
+      - {name: WD_CDA, bits: 0}
+
+  - name: INTA_MASK2
+    address: 0x29
+    reset: 0x08
+    fields:
+      - {name: "-", bits: "7:4"}
+      - {name: TSIEA, bits: 3}
+      - {name: "-", bits: "2:0"}
+
+  - name: INTB_MASK1
+    address: 0x2A
+    reset: 0x3F
+    fields:
+      - {name: "-", bits: "7:6"}
+      - {name: MiB, bits: 5}
+      - {name: SIB, bits: 4}
+      - {name: OSIEB, bits: 3}
+      - {name: AIEB, bits: 2}
+      - {name: BIEB, bits: 1}
+      - {name: WD_CDB, bits: 0}
+
+  - name: INTB_MASK2
+    address: 0x2B
+    reset: 0x08
+    fields:
+      - {name: "-", bits: "7:4"}
+      - {name: TSIEB, bits: 3}
+      - {name: "-", bits: "2:0"}
+
+  - name: Watchdg_tim_ctl
+    address: 0x2C
+    reset: 0x03
+    fields:
+      - {name: WD_CD, bits: 7}
+      - {name: "-", bits: "6:2"}
+      - {name: TF, bits: "1:0"}
+
+  - name: Watchdg_tim_val
+    address: 0x2D
+    access: wo
+    reset: 0x00
+    fields:
+      - {name: WATCHDG_TIM_VAL, bits: "7:0"}
+
+  - name: Temperature
+    address: 0x2E
+    reset: 0x00
+    fields:
+      - {name: TEMP, bits: "7:0"}

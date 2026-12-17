@@ -1,0 +1,39 @@
+# rtc_pca8525_regmap_gen register description template.
+# Copy this file to a name without the leading _ (e.g. mychip.yml), fill it in from the data sheet's register overview table, then run:
+#   python3 source/generate.py input/mychip.yml
+#
+# Numbers:  0x1C, 1Ch, 28, 0b11100 or "0001 1100" all work.
+# Bits:     7, "7:4" (quote ranges).
+# Names:    quote anything that looks like a number, e.g. "12_24".
+
+device:
+  name: MYCHIP                # shown in comments
+  prefix: MYCHIP              # prefix of every C symbol (MYCHIP_REG_..., mychip_read_reg)
+  i2c_address: 0x48           # 7-bit address, not the 8-bit write byte
+  reg_width: 8                # bits per register: 8 | 16 | 32
+  addr_width: 8               # register-address bits on the bus: 8 | 16
+  byte_order: big             # big | little (only matters for 16/32-bit)
+  auto_increment: true        # false: burst calls become single accesses
+  description: One-line description of the chip
+  source: Vendor data sheet name, revision and date
+
+registers:
+  # Full form ---------------------------------------------------------------
+  - name: CONTROL             # data sheet register name
+    address: 0x00
+    access: rw                # rw | ro | wo   (default rw)
+    reset: 0x08               # omit if the data sheet says X / random
+    description: main control register
+    fields:
+      - {name: "-",     bits: 7}                       # "-", "R", "T" -> reserved
+      - {name: STOP,    bits: 6, description: stop the clock}
+      - {name: MODE,    bits: "5:4", enum: {OFF: 0, SLOW: 1, FAST: 2}}
+      - {name: IRQ_F,   bits: 3, access: w0c, description: flag, write 0 to clear}
+      - {name: ERR_F,   bits: 2, access: w1c, description: flag, write 1 to clear}
+      - {name: RSV,     bits: 1, reserved: true}
+      - {name: EN,      bits: 0}
+
+  # Short form, one line per register ---------------------------------------
+  - {name: STATUS, address: 0x01, access: ro, fields: [{name: BUSY, bits: 7}, {name: "-", bits: "6:0"}]}
+  - {name: DATA,   address: 0x02, reset: 0x00, fields: [{name: VALUE, bits: "7:0"}]}
+  - {name: CMD,    address: 0x03, access: wo}             # no fields: whole register only
